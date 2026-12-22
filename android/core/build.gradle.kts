@@ -62,7 +62,7 @@ val cargoAbis =
     (rootProject.findProperty("target-platform") as String?)
         ?.split(",")
         ?.map { cargoAbiByPlatform[it.trim()] ?: throw GradleException("No Core for Flutter target platform $it") }
-        ?: cargoAbiByPlatform.values.toList()
+        ?: listOf(cargoAbiByPlatform.getValue("android-arm64"))
 
 fun toolPath(
     tool: String,
@@ -265,7 +265,7 @@ val cargoCore =
         abis.set(cargoAbis.map { listOf(it.triple, it.abi, it.clangPrefix) })
         androidApi.set(libs.versions.minSdk.get().toInt())
         ndkDirectory.set(androidComponents.sdkComponents.ndkDirectory)
-        productName.set(buildConfig.map { it["product_name"] ?: "FlClash" })
+        productName.set(buildConfig.map { it["product_name"] ?: "AuraProxy" })
         outputDirectory.set(layout.buildDirectory.dir("cargo/jniLibs"))
     }
 
