@@ -55,9 +55,17 @@ android {
         }
     }
 
-    packaging {
+   packaging {
         jniLibs {
             useLegacyPackaging = true
+            excludes += setOf(
+                "lib/armeabi/**",
+                "lib/armeabi-v7a/**",
+                "lib/x86/**",
+                "lib/x86_64/**",
+                "lib/mips/**",
+                "lib/mips64/**",
+            )
         }
     }
 
