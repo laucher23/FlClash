@@ -139,13 +139,15 @@ jobs:
         run: |
           flutter build apk --release --target-platform android-arm64
 
-      - name: Verify arm64-v8a APK integrity
+    - name: Verify arm64-v8a APK integrity
         shell: bash
         run: |
           APK="build/app/outputs/flutter-apk/app-release.apk"
           test -f "$APK" || { echo "❌ 未找到产出文件 $APK"; exit 1; }
           SIZE=$(stat -c%s "$APK")
           echo "APK 体积: $SIZE 字节"
+          echo "=== APK 内包含的原生库清单 ==="
+          unzip -l "$APK" | grep "lib/" || true
           [ "$SIZE" -gt 15728640 ] || { echo "❌ APK 小于 15MB，疑似缺少原生内核"; exit 1; }
           unzip -l "$APK" | grep -q "lib/arm64-v8a/libflutter.so" || { echo "❌ 缺少 libflutter.so"; exit 1; }
           unzip -l "$APK" | grep -q "lib/arm64-v8a/libcore_jni.so" || { echo "❌ 缺少 libcore_jni.so"; exit 1; }
