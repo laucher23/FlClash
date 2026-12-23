@@ -177,13 +177,35 @@ Map<String, Object?> inboundConfigOf(
   'skip-auth-prefixes': const <String>[],
 };
 
-/// What a profile whose own DNS is not on resolves with, as
-/// ClashMetaForAndroid gives one (`patchDns` in its `process.go`).
+/// What a profile whose own DNS is not on resolves with.
 const Map<String, Object?> defaultDnsSection = {
   'enable': true,
+  'ipv6': false,
+  'prefer-h3': false,
+  'respect-rules': false,
   'enhanced-mode': 'fake-ip',
-  'fake-ip-range': '28.0.0.0/8',
+  'fake-ip-range': '198.18.0.1/16',
+  'fake-ip-filter-mode': 'blacklist',
   'fake-ip-filter': [
+    '*.lan',
+    '+.lan',
+    '+.local',
+    '+.home.arpa',
+    '*.localdomain',
+    '+.arpa',
+    'dns.msftncsi.com',
+    'www.msftncsi.com',
+    'www.msftconnecttest.com',
+    '*.msftncsi.com',
+    '*.msftconnecttest.com',
+    'localhost.ptlogin2.qq.com',
+    'time.*.com',
+    'time.*.gov',
+    'time.*.edu.cn',
+    'time.*.apple.com',
+    'ntp.*.com',
+    '+.ntp.org.cn',
+    '+.pool.ntp.org',
     '+.stun.*.*',
     '+.stun.*.*.*',
     '+.stun.*.*.*.*',
@@ -193,18 +215,45 @@ const Map<String, Object?> defaultDnsSection = {
     '+.stun.playstation.net',
     'xbox.*.*.microsoft.com',
     '*.*.xboxlive.com',
-    '*.msftncsi.com',
-    '*.msftconnecttest.com',
     '*.mcdn.bilivideo.cn',
     'WORKGROUP',
   ],
+  'default-nameserver': ['223.5.5.5', '119.29.29.29'],
   'nameserver': [
-    '223.5.5.5',
-    '119.29.29.29',
-    '8.8.4.4',
-    '1.0.0.1',
-    'system://',
+    'https://dns.alidns.com/dns-query',
+    'https://doh.pub/dns-query',
   ],
+  'proxy-server-nameserver': [
+    'https://dns.alidns.com/dns-query',
+    'https://doh.pub/dns-query',
+  ],
+  'direct-nameserver': [
+    'https://dns.alidns.com/dns-query',
+    'https://doh.pub/dns-query',
+  ],
+  'fallback': <String>[],
+  'fallback-lazy-query': true,
+};
+
+/// Default sniffer applied when a profile leaves sniffer disabled and the user
+/// has not explicitly overridden sniffer.enable.
+const Map<String, Object?> defaultSnifferSection = {
+  'enable': true,
+  'override-destination': true,
+  'force-dns-mapping': true,
+  'parse-pure-ip': true,
+  'skip-domain': ['Mijia Cloud', '+.push.apple.com'],
+  'sniff': {
+    'HTTP': {
+      'ports': ['80', '8080-8880'],
+    },
+    'TLS': {
+      'ports': ['443', '8443'],
+    },
+    'QUIC': {
+      'ports': ['443', '8443'],
+    },
+  },
 };
 
 @immutable
@@ -344,12 +393,19 @@ Iterable<PatchEntry> _tunEntries(PatchInputs data) {
   ];
 }
 
-Iterable<PatchEntry> _snifferEntries(ProfileOverrides overrides) =>
-    _overrideEntries(
-      'sniffer',
-      overrides.sniffer.overrideJson(overrides.snifferOverrideKeys),
-      nested: SnifferOverrideKey.sniffSection,
-    );
+Iterable<PatchEntry> _snifferEntries(ProfileOverrides overrides) => [
+  if (!overrides.snifferOverrideKeys.contains(SnifferOverrideKey.enable))
+    const PatchEntry.replace(
+      ['sniffer'],
+      defaultSnifferSection,
+      condition: PatchCondition.isNot(['sniffer', 'enable'], true),
+    ),
+  ..._overrideEntries(
+    'sniffer',
+    overrides.sniffer.overrideJson(overrides.snifferOverrideKeys),
+    nested: SnifferOverrideKey.sniffSection,
+  ),
+];
 
 Iterable<PatchEntry> _mitmEntries(PatchInputs data) {
   final mitm = data.patchConfig.mitm;
