@@ -821,10 +821,10 @@ abstract class Config with _$Config {
           autoCheckUpdate: false,
         ),
         networkProps: NetworkProps(bypassDomain: platformDefaultBypassDomain),
-        patchClashConfig: PatchClashConfig(
+     patchClashConfig: PatchClashConfig(
           ipv6: false,
-          disableKeepAlive: true,
-          keepAliveIdle: 60,
+          disableKeepAlive: false,
+          keepAliveIdle: 90,
           keepAliveInterval: 60,
           tcpConcurrent: false,
           geoUpdateInterval: 168,
