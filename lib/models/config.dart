@@ -106,6 +106,86 @@ const defaultFilters = [
   ),
 ];
 
+const _auraDefaultFakeIpFilter = [
+  '*.lan',
+  '+.lan',
+  '+.local',
+  '+.home.arpa',
+  '*.localdomain',
+  '+.arpa',
+  'dns.msftncsi.com',
+  'www.msftncsi.com',
+  'www.msftconnecttest.com',
+  '*.msftncsi.com',
+  '*.msftconnecttest.com',
+  'localhost.ptlogin2.qq.com',
+  'time.*.com',
+  'time.*.gov',
+  'time.*.edu.cn',
+  'time.*.apple.com',
+  'ntp.*.com',
+  '+.ntp.org.cn',
+  '+.pool.ntp.org',
+  '+.stun.*.*',
+  '+.stun.*.*.*',
+  '+.stun.*.*.*.*',
+  '+.stun.*.*.*.*.*',
+  'lens.l.google.com',
+  '*.n.n.srv.nintendo.net',
+  '+.stun.playstation.net',
+  'xbox.*.*.microsoft.com',
+  '*.*.xboxlive.com',
+  '*.mcdn.bilivideo.cn',
+  'WORKGROUP',
+];
+
+const _auraDomesticDoh = [
+  'https://dns.alidns.com/dns-query',
+  'https://doh.pub/dns-query',
+];
+
+const _auraDefaultDns = Dns(
+  enable: true,
+  preferH3: false,
+  useHosts: true,
+  useSystemHosts: true,
+  respectRules: false,
+  ipv6: false,
+  enhancedMode: DnsMode.fakeIp,
+  fakeIpRange: '198.18.0.1/16',
+  fakeIpFilter: _auraDefaultFakeIpFilter,
+  fakeIpFilterMode: FakeIpFilterMode.blacklist,
+  defaultNameserver: ['223.5.5.5', '119.29.29.29'],
+  nameserver: _auraDomesticDoh,
+  fallback: [],
+  fallbackLazyQuery: true,
+  proxyServerNameserver: _auraDomesticDoh,
+  directNameserver: _auraDomesticDoh,
+);
+
+Set<DnsOverrideKey> _auraDefaultDnsOverrideKeys() {
+  const paths = {
+    'enable',
+    'ipv6',
+    'prefer-h3',
+    'respect-rules',
+    'enhanced-mode',
+    'fake-ip-range',
+    'fake-ip-filter',
+    'fake-ip-filter-mode',
+    'default-nameserver',
+    'nameserver',
+    'fallback',
+    'fallback-lazy-query',
+    'proxy-server-nameserver',
+    'direct-nameserver',
+  };
+  return {
+    for (final key in DnsOverrideKey.normalProfileKeys)
+      if (paths.contains(key.path)) key,
+  };
+}
+
 const defaultAppSettingProps = AppSettingProps();
 const defaultVpnProps = VpnProps();
 const defaultTailscale = Tailscale();
@@ -737,8 +817,25 @@ abstract class Config with _$Config {
         hotKeyActions: defaultHotKeyActions,
         appSettingProps: AppSettingProps(
           dashboardWidgets: platformDefaultDashboardWidgets,
+          trafficStatistics: false,
+          autoCheckUpdate: false,
         ),
         networkProps: NetworkProps(bypassDomain: platformDefaultBypassDomain),
+        patchClashConfig: PatchClashConfig(
+          ipv6: false,
+          disableKeepAlive: true,
+          keepAliveIdle: 60,
+          keepAliveInterval: 60,
+          tcpConcurrent: false,
+          geoUpdateInterval: 168,
+          generalOverrideKeys: const {
+            GeneralOverrideKey.unifiedDelay,
+            GeneralOverrideKey.tcpConcurrent,
+            GeneralOverrideKey.ipv6,
+          },
+          dns: _auraDefaultDns,
+          dnsOverrideKeys: _auraDefaultDnsOverrideKeys(),
+        ),
       );
     }
     return Config.fromJson(json);
