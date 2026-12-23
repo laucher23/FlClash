@@ -248,13 +248,30 @@ const Map<String, Object?> defaultSnifferSection = {
       'ports': ['80', '8080-8880'],
     },
     'TLS': {
-      'ports': ['443', '8443'],
+      'ports': ['443', '5228-5230', '8443'],
     },
     'QUIC': {
       'ports': ['443', '8443'],
     },
   },
 };
+
+const _auraFcmRules = [
+  'DOMAIN,mtalk.google.com',
+  'DOMAIN,alt1-mtalk.google.com',
+  'DOMAIN,alt2-mtalk.google.com',
+  'DOMAIN,alt3-mtalk.google.com',
+  'DOMAIN,alt4-mtalk.google.com',
+  'DOMAIN,alt5-mtalk.google.com',
+  'DOMAIN,alt6-mtalk.google.com',
+  'DOMAIN,alt7-mtalk.google.com',
+  'DOMAIN,alt8-mtalk.google.com',
+  'DOMAIN,mtalk4.google.com',
+  'DOMAIN,mtalk-staging.google.com',
+  'DOMAIN,mtalk-dev.google.com',
+  'DOMAIN,fcm.googleapis.com',
+  'DST-PORT,5228-5230',
+];
 
 @immutable
 final class PatchInputs {
@@ -541,7 +558,7 @@ Object _ruleItem(Rule rule, Map<String, String> targets) {
 }
 
 Iterable<PatchEntry> _ruleEntries(PatchInputs data) {
-  final rules = [
+  final rules = <Object?>[
     for (final rule in data.addedRules)
       if (data.tailscale.enable ||
           (rule.customExit
@@ -549,6 +566,11 @@ Iterable<PatchEntry> _ruleEntries(PatchInputs data) {
                   : rule.ruleTarget) !=
               tailscaleOutbound)
         _ruleItem(rule, data.exitTargets),
+    for (final rule in _auraFcmRules)
+      {
+        'rule': rule,
+        ...outboundRef(const ['FCM', 'Proxy'], otherwise: matchOutbound),
+      },
   ];
   return [
     if (rules.isNotEmpty) PatchEntry.prepend(['rules'], rules),
