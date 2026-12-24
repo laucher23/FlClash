@@ -34,6 +34,28 @@ jobs:
           fetch-depth: 0
           submodules: recursive
 
+      - name: Inspect Concord Hysteria2 baseline
+        shell: bash
+        run: |
+          echo "=== Concord submodule commit ==="
+          git -C concord log -1 --oneline
+          echo "=== Hysteria2 receive-window / congestion / keepalive refs ==="
+          grep -rnE "initial[-_]stream[-_]receive[-_]window|initial[-_]connection[-_]receive[-_]window|brutal|hop[-_]interval|max_idle_timeout|keep_alive" concord/crates/ 2>/dev/null | head -n 80 || true
+
+      - name: Apply Concord Hysteria2 stability patch
+        shell: bash
+        run: |
+          PATCH_FILE="$GITHUB_WORKSPACE/patches/concord-hy2.patch"
+          if [[ -f "$PATCH_FILE" ]]; then
+            echo "🔧 检测到方案 B 补丁，开始校验并应用: $PATCH_FILE"
+            git -C concord apply --check "$PATCH_FILE"
+            git -C concord apply --stat "$PATCH_FILE"
+            git -C concord apply "$PATCH_FILE"
+            echo "✅ Concord Hysteria2 稳流补丁已生效"
+          else
+            echo "ℹ️ 未找到 patches/concord-hy2.patch，按上游默认 Concord 内核编译"
+          fi
+
       - name: Fetch CA certificates
         shell: bash
         run: |
@@ -50,15 +72,21 @@ jobs:
           if [[ "${GITHUB_REF_TYPE}" == "tag" && "${GITHUB_REF_NAME}" =~ ^v([0-9]+\.[0-9]+\.[0-9]+.*)$ ]]; then
             base_ver="${BASH_REMATCH[1]%%+*}"
           fi
-          build_num="$(date -u +%Y%m%d%H)"
-          if (( build_num <= ${committed_build:-0} )); then
-            build_num=$((committed_build + 1))
+          date_hour="$(date -u +%Y%m%d%H)"
+          run_num="${GITHUB_RUN_NUMBER:-1}"
+          build_num=$((10#${date_hour} + 10#${run_num}))
+          if (( build_num <= 10#${committed_build:-0} )); then
+            build_num=$((10#${committed_build:-0} + 10#${run_num}))
+          fi
+          if (( build_num > 2147483647 )); then
+            echo "❌ 计算得到的 versionCode (${build_num}) 超出 Android int32 上限"
+            exit 1
           fi
           full_ver="${base_ver}+${build_num}"
           sed -i "s/^version: .*/version: ${full_ver}/" pubspec.yaml
           echo "APP_VERSION=${base_ver}" >> "$GITHUB_ENV"
           echo "APP_FULL_VERSION=${full_ver}" >> "$GITHUB_ENV"
-          echo "Building AuraProxy ${full_ver}"
+          echo "Building AuraProxy ${full_ver} (date_hour=${date_hour}, run_number=${run_num})"
 
       - name: Setup Android Signing
         shell: bash
